@@ -1,0 +1,90 @@
+# sources/snowflake-dw.yml
+source:
+  id: "snowflake-dw"
+  name: "Snowflake Data Warehouse"
+  type: "snowflake"
+  environment: "production"
+  connection_info:
+    account: "company.eu-central-1"
+    warehouse: "ANALYTICS_WH"
+  owner: "team_analytics"
+  description: "Основное хранилище данных для аналитики"
+  tags: ["dwh", "analytics", "snowflake"]
+
+databases:
+  - name: "analytics"
+    description: "База аналитических данных"
+    owner: "team_analytics"
+    domain: "analytics"
+
+    schemas:
+      - name: "core"
+        description: "Ядро хранилища - очищенные данные"
+
+        tables:
+          - name: "dim_users"
+            description: "Очищенная витрина пользователей"
+            owner: "team_analytics"
+            domain: "ecommerce"
+            row_count: 1250000
+            last_updated: "2023-11-01T08:00:00Z"
+            classification: "confidential"
+            tags: ["users", "dimension", "cleaned"]
+
+            columns:
+              - name: "user_id"
+                description: "Уникальный ID пользователя"
+                data_type: "bigint"
+                is_primary_key: true
+                business_entity: "user_id"
+
+              - name: "email_hash"
+                description: "Хеш email для аналитики"
+                data_type: "varchar(64)"
+                pii_level: "pseudonymized"
+
+            data_quality:
+              freshness:
+                expected_schedule: "daily 06:00 UTC"
+                sla: "08:00 UTC"
+              checks:
+                - name: "no_duplicate_users"
+                  sql: "SELECT COUNT(*) FROM (SELECT user_id FROM {table} GROUP BY 1 HAVING COUNT(*) > 1)"
+                  threshold: 0
+                  severity: "error"
+
+            lineage:
+              upstream:
+                - "postgres-production://ecommerce.public.users"
+                - "s3-raw-lake://user-profiles/json"
+              transformation: "dbt://models/core/dim_users.sql"
+              downstream:
+                - "tableau://dashboard/user-growth"
+                - "ml-model://recommendation-engine"
+
+      - name: "mart"
+        description: "Бизнес-витрины"
+
+        tables:
+          - name: "fct_daily_sales"
+            description: "Ежедневные агрегаты продаж"
+            owner: "team_analytics"
+            domain: "sales"
+            tags: ["sales", "aggregates", "business-mart"]
+
+            columns:
+              - name: "report_date"
+                description: "Дата отчетности"
+                data_type: "date"
+
+              - name: "gmv_usd"
+                description: "Объем продаж в USD"
+                data_type: "decimal(15,2)"
+                business_metric: "gmv"
+
+            data_quality:
+              checks:
+                - name: "positive_gmv"
+                  sql: "SELECT COUNT(*) FROM {table} WHERE gmv_usd < 0"
+                  threshold: 0
+                  severity: "error"

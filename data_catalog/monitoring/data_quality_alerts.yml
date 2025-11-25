@@ -1,0 +1,32 @@
+# monitoring/data_quality_alerts.yml
+alerting:
+  channels:
+    slack: 
+      - "#data-quality-alerts"
+      - "#data-engineering"
+    email: "data-team@company.com"
+    pagerduty: "data-engineers-oncall"
+
+  rules:
+    - name: "orders_data_freshness_breach"
+      check_type: "freshness"
+      table: "postgres-production.orders"
+      condition: "last_updated < NOW() - INTERVAL '2 hours'"
+      severity: "critical"
+      run_every: "30 minutes"
+      auto_remediate: false
+
+    - name: "user_email_quality_degraded"
+      check_type: "validity"
+      table: "postgres-production.users.email"
+      condition: "failed_rows > total_rows * 0.05"
+      severity: "high"
+      run_every: "1 hour"
+
+    - name: "gmv_anomaly_detection"
+      check_type: "anomaly"
+      metric: "gmv"
+      algorithm: "z_score"
+      threshold: 3.0
+      severity: "medium"
+      run_every: "1 day"

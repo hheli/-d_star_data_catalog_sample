@@ -1,0 +1,22 @@
+# shared/data_quality_rules.yml
+cross_table_checks:
+  - name: "referential_integrity_orders_users"
+    description: "Все user_id в заказах должны существовать в users"
+    sql: |
+      SELECT COUNT(*) 
+      FROM orders o 
+      LEFT JOIN users u ON o.user_id = u.user_id
+      WHERE u.user_id IS NULL
+    threshold: 0
+    severity: "error"
+    tables_involved: ["orders", "users"]
+    
+  - name: "data_freshness_across_sources"
+    description: "Сравнение свежести данных между источниками"
+    sql: |
+      SELECT 
+        MAX(created_at) as latest_order,
+        MAX(updated_at) as latest_user
+      FROM orders o CROSS JOIN users u
+    threshold_hours: 24
+    severity: "warning"

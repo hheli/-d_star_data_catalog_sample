@@ -1,0 +1,81 @@
+# sources/s3-raw-lake.yml
+source:
+  id: "s3-raw-lake"
+  name: "S3 Raw Data Lake"
+  type: "s3"
+  environment: "production"
+  connection_info:
+    bucket: "company-raw-data-lake"
+    region: "eu-central-1"
+  owner: "team-data-engineering@example.com"
+  description: "Data Lake с сырыми данными из различных источников"
+  tags: ["data-lake", "raw", "s3", "bronze"]
+
+buckets:
+  - name: "events"
+    path: "s3://company-raw-data-lake/events/"
+    description: "Сырые события пользователей"
+    
+    tables:
+      - name: "page_views"
+        description: "Сырые данные просмотров страниц"
+        format: "json"
+        compression: "gzip"
+        partition_pattern: "year=!year/month=!month/day=!day/"
+        schema_evolution: true
+        owner: "team-data-engineering@example.com"
+        domain: "user-behavior"
+        classification: "internal"
+        tags: ["events", "clickstream", "raw"]
+        
+        columns:
+          - name: "user_id"
+            description: "Идентификатор пользователя"
+            data_type: "string"
+            pii_level: "pseudonymized"
+            
+          - name: "page_url"
+            description: "URL просмотренной страницы"
+            data_type: "string"
+            
+          - name: "timestamp"
+            description: "Время события"
+            data_type: "timestamp"
+            
+          - name: "session_id"
+            description: "Идентификатор сессии"
+            data_type: "string"
+            business_entity: "session_id"
+            
+        data_quality:
+          checks:
+            - "not_null: timestamp"
+            - "recent_data: timestamp"
+            
+        lineage:
+          upstream:
+            - "web-application://clickstream"
+          downstream:
+            - "snowflake-dw://analytics.core.fct_page_views"
+
+  - name: "user-profiles"
+    path: "s3://company-raw-data-lake/user-profiles/"
+    description: "Профили пользователей из внешних систем"
+    
+    tables:
+      - name: "json"
+        description: "JSON данные профилей пользователей"
+        format: "json"
+        owner: "team-data-engineering@example.com"
+        domain: "ecommerce"
+        classification: "confidential"
+        tags: ["profiles", "external", "raw"]
+        
+        columns:
+          - name: "user_id"
+            description: "Внешний идентификатор пользователя"
+            data_type: "string"
+            
+          - name: "preferences"
+            description: "JSON с предпочтениями пользователя"
+            data_type: "json"

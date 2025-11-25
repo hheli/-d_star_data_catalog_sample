@@ -1,0 +1,44 @@
+# DWH-аналитик документирует метрики
+# shared/business_metrics.yml
+metrics:
+  - name: "gmv"
+    description: "Gross Merchandise Volume - общий объем продаж"
+    definition: "Сумма total_amount по всем завершенным заказам"
+    calculation_sql: |
+      SELECT SUM(total_amount) as gmv
+      FROM orders 
+      WHERE status = 'delivered'
+    owner: "team_analytics"
+    data_source: "snowflake-dw.analytics.mart.fct_daily_sales"
+    tags: ["finance", "kpi", "revenue"]
+    quality_checks:
+      - "gmv > 0"
+      - "gmv_daily_change < 2.0"  # Не более 2x изменения за день
+
+  - name: "customer_acquisition_cost"
+    description: "Стоимость привлечения клиента"
+    definition: "Маркетинговые расходы / Новые клиенты"
+    calculation_sql: |
+      SELECT 
+        marketing_spend / new_customers as cac
+      FROM marketing_metrics
+    owner: "team_analytics"
+    data_source: "snowflake-dw.analytics.mart.marketing_metrics"
+    tags: ["marketing", "kpi", "efficiency"]
+
+  - name: "customer_acquisition_cost"
+    description: "Стоимость привлечения клиента"
+    
+    # ✅ Quality Rules для метрики
+    data_quality:
+      validity_rules:
+        - "cac > 0"
+        - "cac < 1000"  # Реалистичные пределы
+        - "cac_week_over_week_change < 2.0"  # Не более 2x изменения
+      
+      monitoring:
+        - check: "anomaly_detection"
+          algorithm: "z_score"
+          threshold: 3.0  # 3 стандартных отклонения
+        - check: "missing_data"
+          allowed_gap_days: 1

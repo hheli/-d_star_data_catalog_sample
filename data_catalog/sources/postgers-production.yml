@@ -1,0 +1,110 @@
+# sources/postgres-production.yml
+source:
+  id: "postgres-production"
+  name: "PostgreSQL Production"
+  type: "postgresql"
+  environment: "production"
+  connection_info:
+    host: "postgres-prod.internal.example.com"
+    port: 5432
+    database: "production"
+  owner: "team-dba@example.com"
+  description: "Основная OLTP база данных приложения"
+  tags: ["oltp", "production", "postgresql", "critical"]
+
+databases:
+  - name: "ecommerce"
+    description: "База данных электронной коммерции"
+    owner: "product-ecommerce@example.com"
+    domain: "ecommerce"
+    
+    schemas:
+      - name: "public"
+        description: "Основная схема приложения"
+        
+        tables:
+          - name: "users"
+            description: "Зарегистрированные пользователи платформы"
+            owner: "product-ecommerce@example.com"
+            domain: "ecommerce"
+            row_count: 1250000
+            last_updated: "2023-10-27T08:00:00Z"
+            pii_level: "identifiable"
+            classification: "restricted"
+            tags: ["users", "pii", "core-business"]
+            
+            columns:
+              - name: "user_id"
+                description: "Уникальный идентификатор пользователя"
+                data_type: "bigint"
+                is_primary_key: true
+                business_entity: "user_id"
+                pii_level: "pseudonymized"
+                
+              - name: "email"
+                description: "Адрес электронной почты"
+                data_type: "varchar(255)"
+                format: "email"
+                pii_level: "identifiable"
+                classification: "restricted"
+                
+              - name: "full_name"
+                description: "Полное имя пользователя"
+                data_type: "varchar(255)"
+                pii_level: "identifiable"
+                classification: "restricted"
+                
+              - name: "created_at"
+                description: "Дата и время регистрации"
+                data_type: "timestamp"
+                pii_level: "non_pii"
+                
+            data_quality:
+              checks:
+                - "not_null: user_id"
+                - "unique: user_id"
+                - "valid_email: email"
+                
+            lineage:
+              upstream: []
+              downstream:
+                - "snowflake-dw://analytics.core.dim_users"
+                - "snowflake-dw://analytics.mart.user_behavior"
+
+          - name: "orders"
+            description: "Заказы пользователей"
+            owner: "product-ecommerce@example.com"
+            domain: "ecommerce"
+            row_count: 3500000
+            last_updated: "2023-10-27T08:05:00Z"
+            classification: "confidential"
+            tags: ["orders", "transactions", "finance"]
+            
+            columns:
+              - name: "order_id"
+                description: "Уникальный идентификатор заказа"
+                data_type: "uuid"
+                is_primary_key: true
+                business_entity: "order_id"
+                
+              - name: "user_id"
+                description: "ID пользователя (связь с users.user_id)"
+                data_type: "bigint"
+                is_foreign_key: true
+                references: "ecommerce.public.users(user_id)"
+                
+              - name: "total_amount"
+                description: "Общая сумма заказа в USD"
+                data_type: "decimal(10,2)"
+                classification: "confidential"
+                
+              - name: "status"
+                description: "Текущий статус заказа"
+                data_type: "varchar(50)"
+                enum: ["pending", "paid", "shipped", "delivered", "cancelled"]
+                
+            data_quality:
+              checks:
+                - "not_null: order_id"
+                - "positive_value: total_amount"
+                - "valid_enum: status"

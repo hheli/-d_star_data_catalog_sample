@@ -1,0 +1,38 @@
+version: "2.0"
+last_updated: "2023-11-01T10:00:00Z"
+description: "Главный индекс Data Catalog"
+
+maintainers:
+  - "data-governance-team@company.com"
+  - "data-platform-team@company.com"
+
+sources:
+  - id: "postgres-production"
+    name: "PostgreSQL Production"
+    type: "postgresql"
+    environment: "production"
+    file: "./sources/postgres-production.yml"
+    owner: "team-dba@company.com"
+    tags: ["oltp", "critical", "pii"]
+
+  - id: "snowflake-dw"
+    name: "Snowflake Data Warehouse"
+    type: "snowflake"
+    environment: "production"
+    file: "./sources/snowflake-dw.yml"
+    owner: "team-analytics@company.com"
+    tags: ["dwh", "analytics", "bi"]
+
+  - id: "s3-raw-lake"
+    name: "S3 Raw Data Lake"
+    type: "s3"
+    environment: "production"
+    file: "./sources/s3-raw-lake.yml"
+    owner: "team-data-engineering@company.com"
+    tags: ["data-lake", "raw", "bronze"]
+
+lineage_summary:
+  total_tables: 156
+  total_sources: 8
+  cross_references: 89
+  last_lineage_update: "2023-11-01T09:00:00Z"

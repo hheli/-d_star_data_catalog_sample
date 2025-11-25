@@ -1,0 +1,38 @@
+# shared/owners.yml
+teams:
+  team_dba:
+    id: "team-dba"
+    name: "Database Administration Team"
+    email: "team-dba@company.com"
+    slack: "#team-dba"
+    responsibility: "Управление БД, производительность, бэкапы"
+
+  team_analytics:
+    id: "team-analytics"
+    name: "Analytics Engineering Team"
+    email: "team-analytics@company.com"
+    slack: "#team-analytics"
+    responsibility: "DWH, ETL, витрины данных"
+
+  team_data_engineering:
+    id: "team-data-engineering"
+    name: "Data Engineering Team"
+    email: "team-data-engineering@company.com"
+    slack: "#team-data-engineering"
+    responsibility: "Data Lake, пайплайны, инфраструктура"
+
+domains:
+  ecommerce:
+    name: "E-commerce"
+    owner: "team_analytics"
+    description: "Данные онлайн-продаж и пользователей"
+
+  marketing:
+    name: "Marketing"
+    owner: "team_analytics"
+    description: "Данные маркетинга и аналитики"
+
+  finance:
+    name: "Finance"
+    owner: "team_dba"
+    description: "Финансовые данные и отчетность"

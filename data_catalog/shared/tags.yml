@@ -1,0 +1,38 @@
+# shared/tags.yml
+data_classification:
+  public:
+    level: 1
+    description: "Публичные данные без ограничений"
+    
+  internal:
+    level: 2 
+    description: "Внутренние данные компании"
+    
+  confidential:
+    level: 3
+    description: "Конфиденциальные бизнес-данные"
+    
+  restricted:
+    level: 4
+    description: "Строго ограниченные данные (PII, финансы)"
+
+pii_levels:
+  non_pii:
+    description: "Не персональные данные"
+    
+  pseudonymized: 
+    description: "Псевдонимизированные данные"
+    
+  identifiable:
+    description: "Идентифицируемые персональные данные"
+    
+  sensitive:
+    description: "Чувствительные персональные данные"
+
+business_tags:
+  - "finance"
+  - "marketing" 
+  - "sales"
+  - "product"
+  - "user-behavior"
+  - "operations"
